@@ -4,6 +4,7 @@ import os
 from datetime import timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from dotenv import load_dotenv
 
@@ -36,6 +37,16 @@ def is_demo() -> bool:
 
 
 def db_config() -> dict:
+    url = _env("MYSQL_URL") or _env("DATABASE_URL")
+    if url and not _env("DB_HOST"):
+        parsed = urlparse(url)
+        return {
+            "host": parsed.hostname or "127.0.0.1",
+            "port": parsed.port or 3306,
+            "user": unquote(parsed.username or "hotel_app"),
+            "password": unquote(parsed.password or ""),
+            "database": _env("DB_NAME") or parsed.path.lstrip("/") or "hotel_lab",
+        }
     return {
         "host": _env("DB_HOST", "127.0.0.1"),
         "port": int(_env("DB_PORT", "3306")),

@@ -60,7 +60,7 @@ Prereqs: Python 3.11+, MySQL 8 reachable (the Compose `db` service works:
 `docker compose up -d db`).
 
 ```powershell
-py -3.12 -m venv .venv
+python -m venv .venv        # Python 3.11+
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env   # set DB_PORT=3307 for the Compose MySQL
@@ -98,7 +98,7 @@ db/
 scripts/traffic.py   generates normal API traffic against a running server
 tests/               pytest suite (isolated hotel_lab_test database)
 investigations/      blank Project 1 workspace (templates + evidence folders)
-docs/                database, architecture, aster_stay_sql, handoff notes
+docs/                database, architecture and Project 1 lab guide
 ```
 
 More detail: [docs/architecture.md](docs/architecture.md),
@@ -132,7 +132,7 @@ gathered in this system; no case answers are stored in this repository.
 
 ## Verified state
 
-- `pytest`: 56 tests passing (pricing/rounding, availability boundaries,
+- `pytest`: 57 tests passing (pricing/rounding, availability boundaries,
   concurrent booking, idempotent + concurrent payments, gateway
   timeout→verify, refund 48h boundaries, double cancel, IST midnight revenue,
   invalid transitions, API contract, demo mode, schema constraints, seed rules).
@@ -152,7 +152,7 @@ gathered in this system; no case answers are stored in this repository.
   like an external settlement feed) — not a real gateway integration.
 - No secondary indexes beyond PKs, unique columns and FK indexes, by design:
   measuring and fixing slow search is the PERF-001 exercise.
-- Logs are plain JSON lines in `logs/app.log` without rotation.
+- Logs are rotating JSON lines in `logs/app.log` (`RotatingFileHandler`, 5 MB max, 2 backups).
 - Dates for check-in are not restricted to the future in the API (the UI
   defaults to today IST); the 48h refund rule uses the actual cancel time.
 
@@ -161,4 +161,8 @@ gathered in this system; no case answers are stored in this repository.
 The application foundation in this folder (schema, services, API, pages,
 seed, tests, docs) was written with AI assistance. The investigation reports,
 root-cause analyses and customer replies for Project 1 are Gaurav's own work
-and are intentionally not included here.
+and are intentionally not included in this baseline repository.
+
+## License
+
+Released under the [MIT License](LICENSE).

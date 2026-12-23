@@ -23,7 +23,7 @@
         <tbody>
           {% for res in arrivals %}
           <tr>
-            <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+            <td><a class="nowrap" href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
             <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
             <td>{{ res.room.room_number }} <span class="muted">{{ res.room.room_type }}</span></td>
             <td>{{ badge(res.status) }}</td>
@@ -51,7 +51,7 @@
         <tbody>
           {% for res in departures %}
           <tr>
-            <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+            <td><a class="nowrap" href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
             <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
             <td>{{ res.room.room_number }} <span class="muted">{{ res.room.room_type }}</span></td>
             <td>{{ badge(res.status) }}</td>
@@ -80,7 +80,7 @@
         <tbody>
           {% for res in pending %}
           <tr>
-            <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+            <td><a class="nowrap" href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
             <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
             <td>{{ res.check_in|date_fmt }} &rarr; {{ res.check_out|date_fmt }}</td>
             <td class="num">{{ res.total_amount|money }}</td>

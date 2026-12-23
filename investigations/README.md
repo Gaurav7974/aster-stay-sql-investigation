@@ -1,8 +1,8 @@
 # Project 1 investigation workspace
 
-Blank workspace for the six SQL incident investigations in
-`SPEC.md` section 11. Each report is written by Gaurav from evidence gathered
-in this system; no reports are pre-filled and no answers are stored here.
+Blank workspace for the six SQL incident investigations. Each report is
+written from evidence gathered in this system; no reports are pre-filled and
+no answers are stored here.
 
 ## Cases
 
@@ -26,7 +26,7 @@ Copy a template to `INC-00X.md` in this folder when you start that case.
 - `performance/` - PERF-001 measurements (`EXPLAIN` output, timings).
 - `reports/` - finished reports, if you prefer to keep drafts separate.
 
-## Safe data correction procedure (from SPEC.md section 11)
+## Safe data correction procedure
 
 1. Find the exact rows with a `SELECT`.
 2. `START TRANSACTION;`

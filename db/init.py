@@ -57,7 +57,7 @@ def init_database(database: str | None = None) -> str:
 def main() -> int:
     try:
         name = init_database()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - CLI boundary prints friendly error
         print(f"Database initialisation failed: {exc}", file=sys.stderr)
         return 1
     print(f"Schema ready in database `{name}`.")

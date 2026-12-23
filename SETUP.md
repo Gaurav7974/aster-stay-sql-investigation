@@ -43,7 +43,7 @@ Only do that if you intend to reseed from scratch.
 
 ```bash
 docker compose up -d db
-py -3.12 -m venv .venv
+python -m venv .venv                # Python 3.11+
 .\.venv\Scripts\Activate.ps1        # Windows; source .venv/bin/activate on POSIX
 pip install -r requirements.txt
 cp .env.example .env                # keep DB_HOST=127.0.0.1, DB_PORT=3307

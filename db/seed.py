@@ -5,9 +5,8 @@ Usage:
     python -m db.seed --reset --yes       # clear lab tables, then seed
     python -m db.seed --reservations 1000 --rooms 20 --guests 50 --seed 7
 
-Defaults (SPEC.md section 9): 300 rooms, 5,000 guests, 50,000 reservations over
-the 730 days before the reference date plus 60 days ahead. All timestamps are
-UTC and at or before the reference instant (reference date 00:00 UTC).
+Defaults: 300 rooms, 5,000 guests, 50,000 reservations over 730 days before
+the reference date plus 60 days ahead. All timestamps are UTC and <= ref 00:00.
 """
 
 import argparse
@@ -75,8 +74,7 @@ def _room_rows(count: int, rng: random.Random) -> list[tuple]:
             room_type, base_rate = ROOM_TYPES[2]
         else:
             room_type, base_rate = ROOM_TYPES[3]
-        # Real rooms of one type are not all priced identically: vary each
-        # room's rate a little around the type's base rate (nearest 10 INR).
+        # Vary each room's rate slightly around its type base rate (nearest 10 INR).
         jittered = base_rate * Decimal(str(1 + rng.uniform(-0.12, 0.12)))
         rate = (jittered / 10).quantize(Decimal(1), rounding="ROUND_HALF_UP") * 10
         rows.append((i + 1, room_number, room_type, rate.quantize(Decimal("0.01"))))
@@ -409,7 +407,7 @@ def build_dataset(
                 )
             )
 
-    # Sort reservations by (created_at, id) so ids grow with booking time.
+    # Sort reservations chronologically so IDs grow with booking time.
     reservations.sort(key=lambda row: (row[9], row[0]))
     new_res_id = {}
     ordered_reservations = []
@@ -419,7 +417,7 @@ def build_dataset(
         ordered_reservations.append((pos, f"AST-{1000000 + pos}", *rest))
     reservations = ordered_reservations
 
-    # Sort payments by (created_at, id) and remap reservation_id and idempotency key.
+    # Sort payments chronologically and remap reservation_id and idempotency key.
     payments.sort(key=lambda row: (row[6], row[0]))
     new_pay_id = {}
     gw_ref_to_key = {}
@@ -480,7 +478,7 @@ def build_dataset(
         )
     refunds = ordered_refunds
 
-    # Sort gateway records by (created_at, id) and assign sequential GW references.
+    # Sort gateway records chronologically and assign sequential GW references.
     gateway.sort(key=lambda row: (row[6], row[0]))
     old_ref_to_new_ref = {}
     ordered_gateway = []
@@ -737,7 +735,7 @@ def main(argv=None) -> int:
             elapsed = time.perf_counter() - started
         finally:
             conn.close()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - CLI boundary prints friendly error
         print(f"Seed failed: {exc}", file=sys.stderr)
         return 1
 

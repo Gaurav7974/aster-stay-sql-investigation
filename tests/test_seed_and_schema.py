@@ -63,7 +63,7 @@ def test_schema_types_and_deliberate_index_policy(clean_db):
 
             cur.execute("SHOW INDEX FROM payments")
             payment_indexes = {row["Key_name"] for row in cur.fetchall()}
-            # Deliberate (SPEC section 6): no unique index on idempotency_key.
+            # Intentionally no unique index on idempotency_key.
             assert "uq_payments_idempotency_key" not in payment_indexes
 
             cur.execute("SHOW INDEX FROM reservations")

@@ -122,7 +122,7 @@ def cancel_reservation(reservation_id: int) -> dict:
         processed_at = None
         try:
             result = gateway_mock.refund(f"refund-{refund_id}", refund_amount)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - record FAILED instead of crashing mid-refund
             log_event(
                 "gateway_response",
                 level="ERROR",
@@ -156,7 +156,7 @@ def cancel_reservation(reservation_id: int) -> dict:
                     """,
                     (new_status, gateway_ref, processed_at, refund_id),
                 )
-        except Exception:
+        except Exception:  # noqa: BLE001 - avoid duplicate refund by surfacing clear recovery error
             raise AppError(
                 500,
                 "REFUND_UPDATE_FAILED",

@@ -1,6 +1,5 @@
 -- Aster Stay Support Lab - clean baseline schema (MySQL 8, InnoDB, UTC).
--- No secondary indexes are added beyond primary keys, unique constraints and
--- the indexes MySQL creates for foreign keys. Indexing is a Project 1 exercise.
+-- Secondary indexes are intentionally omitted for query-tuning exercises.
 
 CREATE TABLE IF NOT EXISTS guests (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

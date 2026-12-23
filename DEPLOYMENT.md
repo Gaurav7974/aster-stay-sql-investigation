@@ -37,6 +37,12 @@ list and [SETUP.md](SETUP.md) for the table. Inside Compose, `DB_HOST=db`
 and `DB_PORT=3306` are set by `docker-compose.yml` regardless of `.env`;
 host-side runs use `127.0.0.1` and the published `DB_HOST_PORT` (3307).
 
+For PaaS hosts (Railway, Render, Fly.io):
+
+- The container binds to `${PORT:-${APP_PORT:-8000}}` and includes a Docker
+  `HEALTHCHECK` against `/health`.
+- If `DB_HOST` is unset, `MYSQL_URL` or `DATABASE_URL` is parsed automatically.
+
 ## Verify after deploy
 
 ```bash
@@ -52,8 +58,8 @@ Then open `/`, `/reservations`, `/tickets`, `/reports/daily-revenue` once.
 ## Logs and data
 
 - Application logs: `./logs/app.log` on the host (bind-mounted to
-  `/app/logs/app.log` in the container), one JSON object per line. There is
-  no rotation built in — rotate or trim externally on a long-lived demo.
+  `/app/logs/app.log` in the container), one JSON object per line, rotated
+  automatically at 5 MB with 2 backups (`RotatingFileHandler`).
 - MySQL data: the `mysql_data` Docker volume. `docker compose down` keeps it;
   `docker compose down -v` destroys all lab data.
 - Back up by stopping the app and copying the volume, or with `mysqldump`

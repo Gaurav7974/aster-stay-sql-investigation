@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections import Counter
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 
 
 def _request(base_url, method, path, *, body=None, headers=None):
@@ -61,7 +61,7 @@ def main(argv=None) -> int:
     rng = random.Random(args.seed)
     outcomes: Counter[str] = Counter()
     base = args.base_url
-    today = date.today()
+    today = datetime.now(timezone.utc).date()
 
     status, health = _request(base, "GET", "/health")
     outcomes[f"GET /health -> {status}"] += 1

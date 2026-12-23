@@ -51,6 +51,4 @@ services:
         condition: service_healthy
 
 volumes:
-  # Pinned to the pre-rename volume so the seeded DB survives the folder rename.
   mysql_data:
-    name: project-1_mysql_data

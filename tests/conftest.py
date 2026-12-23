@@ -16,10 +16,10 @@ os.environ.setdefault("APP_MODE", "lab")
 os.environ.pop("GATEWAY_MODE", None)
 os.environ.pop("GATEWAY_DELAY_MS", None)
 
-from app import db as app_db  # noqa: E402
-from app.main import app  # noqa: E402
-from db.init import init_database  # noqa: E402
-from db.seed import reset_lab_tables  # noqa: E402
+from app import db as app_db
+from app.main import app
+from db.init import init_database
+from db.seed import reset_lab_tables
 
 
 @pytest.fixture(scope="session", autouse=True)

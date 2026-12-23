@@ -75,9 +75,10 @@ the IST calendar day to UTC bounds in Python.
   `unhandled_error`), never a stack trace to the user.
 - `X-Request-ID` is accepted (sanitised) or generated, echoed on every
   response, and stamped on every log line via a context variable.
-- Logging is one JSON object per line (`logs/app.log`) with only the fields
-  in SPEC §7. Names, emails and phone numbers are never logged — the
-  formatter drops anything outside the allow-list, and a test proves it.
+- Logging is one JSON object per line (`logs/app.log`, rotated at 5 MB × 2
+  backups) with allow-listed fields only. Names, emails and phone numbers are
+  never logged — the formatter drops anything outside the allow-list, and a
+  test proves it.
 - `APP_MODE=demo` is enforced in middleware before routing: non-GET/HEAD/
   OPTIONS get 403 `DEMO_READ_ONLY`, and templates hide write actions. The
   app never seeds or resets data on startup in either mode.

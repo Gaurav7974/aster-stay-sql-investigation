@@ -1,10 +1,8 @@
-"""Rule checks for clean seed data (SPEC.md sections 5 and 9).
+"""Validate clean seed data against business rules.
 
 Run:  python -m db.validate_clean_data
-Exit code 0 means every check found zero violating rows.
-
-Gateway matching checks are compared in Python with counters so validation does
-not need indexes on idempotency_key (the schema deliberately has none).
+Exit code 0 means zero violations. Gateway matching runs in Python so
+validation does not require indexes on idempotency_key.
 """
 
 import argparse
@@ -358,7 +356,7 @@ def table_counts(conn) -> dict:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Validate clean seed data against SPEC.md business rules."
+        description="Validate clean seed data against business rules."
     )
     parser.add_argument(
         "--reference-date",
@@ -378,7 +376,7 @@ def main(argv=None) -> int:
     try:
         passed, results = validate_database(conn, reference_date=reference_date)
         counts = table_counts(conn)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - CLI boundary prints friendly error
         print(f"Validation could not run: {exc}", file=sys.stderr)
         return 1
     finally:

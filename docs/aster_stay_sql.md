@@ -33,7 +33,7 @@ the change.
 
 ## Safe data correction procedure
 
-From SPEC §11 — use it verbatim for any correction:
+Follow this sequence for any manual data correction:
 
 1. Find the exact rows with a `SELECT`.
 2. `START TRANSACTION;`
