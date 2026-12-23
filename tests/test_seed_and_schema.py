@@ -1,5 +1,3 @@
-"""Seed dataset rules, schema constraints and logging hygiene tests."""
-
 import json
 from datetime import date, datetime
 
@@ -129,7 +127,6 @@ def test_build_dataset_is_deterministic_and_obeys_rules():
             refund_rows = [r for r in first["refunds"] if r[1] == res[0]]
             assert sum(p[2] for p in success) >= sum(r[3] for r in refund_rows), res
 
-    # Every payment/refund attempt has a matching gateway record.
     gw_charges = {
         (g[2], g[3], g[4], g[5])
         for g in first["gateway_transactions"]

@@ -1,5 +1,3 @@
-"""Every connection: UTC + READ COMMITTED."""
-
 import pymysql
 from pymysql.cursors import DictCursor
 

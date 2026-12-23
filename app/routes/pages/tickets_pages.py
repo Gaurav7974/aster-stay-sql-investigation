@@ -153,10 +153,10 @@ async def ticket_new_submit(request: Request):
         if form["reservation_id"]:
             try:
                 reservation_id = int(form["reservation_id"])
-            except ValueError:
+            except ValueError as exc:
                 raise AppError(
                     400, "VALIDATION_ERROR", "reservation_id must be an integer"
-                )
+                ) from exc
         created = tickets.create_ticket(
             {
                 "title": form["title"],

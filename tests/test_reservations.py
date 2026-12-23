@@ -1,5 +1,3 @@
-"""Reservation creation, availability boundaries, concurrency and transitions."""
-
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from decimal import Decimal
@@ -32,7 +30,7 @@ def test_create_reservation_pending_with_copied_rate_and_tax(clean_db):
     )
     assert created["status"] == "PENDING"
     assert created["nightly_rate"] == Decimal("2500.00")
-    assert created["total_amount"] == Decimal("5600.00")  # 2 * 2500 * 1.12
+    assert created["total_amount"] == Decimal("5600.00")
     assert created["booking_ref"].startswith("AST-")
 
 
@@ -73,7 +71,6 @@ def test_back_to_back_allowed_and_overlap_rejected(clean_db):
     finally:
         conn.close()
 
-    # Check in on the day the previous guest checks out, and vice versa.
     after = reservation_service.create_reservation(
         clean_db["guest2"], room_id, date(2027, 3, 12), date(2027, 3, 13)
     )
@@ -178,7 +175,6 @@ def test_invalid_status_transitions_rejected(clean_db):
         reservation_service.transition_reservation(999999, "CHECKED_IN")
     assert err.value.status_code == 404
 
-    # Happy path still works.
     reservation_service.transition_reservation(confirmed_id, "CHECKED_IN")
     done = reservation_service.transition_reservation(confirmed_id, "CHECKED_OUT")
     assert done["status"] == "CHECKED_OUT"

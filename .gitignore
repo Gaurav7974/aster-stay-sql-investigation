@@ -10,9 +10,8 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 
-# Runtime logs (investigation evidence, not source)
-logs/*
-!logs/.gitkeep
+# Runtime logs
+logs/
 
 # Editors / OS
 .vscode/

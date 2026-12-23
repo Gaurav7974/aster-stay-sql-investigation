@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pymysql
+
 from .. import db, gateway_mock
 from ..errors import AppError
 from ..logging_setup import log_event
@@ -84,7 +86,6 @@ def cancel_reservation(reservation_id: int) -> dict:
             )
             remaining = max(Decimal("0.00"), paid - already_refunded)
             refund_amount = min(rule_amount, remaining)
-            # One successful payment per reservation; link the latest.
             payment_id = success_payments[-1]["id"]
             if refund_amount > 0:
                 cur.execute(
@@ -156,12 +157,12 @@ def cancel_reservation(reservation_id: int) -> dict:
                     """,
                     (new_status, gateway_ref, processed_at, refund_id),
                 )
-        except Exception:  # noqa: BLE001 - avoid duplicate refund by surfacing clear recovery error
+        except pymysql.MySQLError as exc:
             raise AppError(
                 500,
                 "REFUND_UPDATE_FAILED",
                 "The refund was processed but could not be recorded. Do not cancel again; check the booking.",
-            )
+            ) from exc
 
         log_event(
             "refund_result",

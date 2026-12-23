@@ -48,8 +48,8 @@ def ist_today() -> date:
     return utc_naive_to_ist(now_utc_naive()).date()
 
 
+# Check-in is 14:00 IST, returned as naive UTC.
 def checkin_datetime_utc(check_in: date) -> datetime:
-    """Check-in is 14:00 IST on the check-in date, returned as naive UTC."""
     ist_dt = datetime.combine(check_in, CHECK_IN_TIME_IST, tzinfo=config.IST)
     return ist_to_utc_naive(ist_dt)
 
@@ -60,11 +60,10 @@ def ist_day_bounds_utc(day: date) -> tuple[datetime, datetime]:
     return ist_to_utc_naive(start_ist), ist_to_utc_naive(end_ist)
 
 
+# Full refund >= 48h before 14:00 IST check-in; else retain 1 night + tax.
 def calculate_refund(
     check_in: date, cancelled_at_utc: datetime, paid_amount, nightly_rate
 ) -> tuple[Decimal, str]:
-    """Refund rule: full refund when cancelled at least 48 hours before 14:00 IST
-    check-in; otherwise paid amount minus one night including tax, never below 0."""
     paid = money(paid_amount)
     cutoff_utc = checkin_datetime_utc(check_in) - CANCELLATION_CUTOFF
     if cancelled_at_utc <= cutoff_utc:

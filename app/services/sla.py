@@ -1,5 +1,3 @@
-"""Clock never pauses; at-risk at 75% of target consumed."""
-
 from datetime import datetime, timedelta
 
 from .pricing import now_utc_naive

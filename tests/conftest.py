@@ -1,10 +1,3 @@
-"""Shared pytest fixtures.
-
-All tests run against the isolated ``hotel_lab_test`` database and reseed a
-tiny fixture dataset before every test, so tests never touch ``hotel_lab``
-and never auto-drop anything.
-"""
-
 import os
 from decimal import Decimal
 

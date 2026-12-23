@@ -1,5 +1,3 @@
-"""Read on demand, so tests can override env without re-importing."""
-
 import os
 from datetime import timedelta, timezone
 from decimal import Decimal

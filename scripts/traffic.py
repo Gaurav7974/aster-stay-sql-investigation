@@ -1,14 +1,3 @@
-"""Generate normal-looking traffic against a running instance.
-
-Usage:
-    python -m scripts.traffic --base-url http://127.0.0.1:8000 --requests 60 --seed 11
-
-Creates synthetic guests/bookings, pays some, cancels a few, searches and
-reads the revenue report, so browser use and API use leave realistic entries
-in logs/app.log. It only uses the public API. In demo (read-only) mode the
-write calls will be rejected with 403 and the summary says so.
-"""
-
 import argparse
 import json
 import random

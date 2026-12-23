@@ -1,5 +1,3 @@
-"""Server-rendered page tests: every route renders, main flows work in HTML forms."""
-
 import re
 from datetime import date, timedelta
 from urllib.parse import urlparse
@@ -42,11 +40,10 @@ def test_create_booking_via_form_then_pay_and_cancel(client):
             "phone": "+91-9000011111",
             "check_in": check_in,
             "check_out": check_out,
-            "room_id": "",  # filled below from the rendered form
+            "room_id": "",
         },
         follow_redirects=False,
     )
-    # Without a room the form must show a validation error, not create anything.
     assert resp.status_code == 400
     assert "Select a room" in resp.text
 

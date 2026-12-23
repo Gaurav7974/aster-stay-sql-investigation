@@ -165,7 +165,7 @@ def create_reservation(
     guest = validate_guest_input(new_guest) if new_guest is not None else None
 
     with transaction("Reservation creation failed") as cur:
-        # Lock the room row so concurrent bookings for the same room are serialised.
+        # Lock room row to prevent double booking.
         cur.execute(
             "SELECT id, room_number, room_type, nightly_rate FROM rooms WHERE id = %s FOR UPDATE",
             (room_id,),

@@ -1,5 +1,3 @@
-"""Settlement records use an independent connection/commit, like a real gateway."""
-
 import time
 import uuid
 from decimal import Decimal
@@ -81,8 +79,8 @@ def charge(idempotency_key: str, amount) -> dict:
     return _record("CHARGE", idempotency_key, amount, timeout_after_charge=True)
 
 
+# Refunds still complete in timeout_after_charge mode.
 def refund(idempotency_key: str, amount) -> dict:
-    # timeout_after_charge models a lost charge response; refunds still complete.
     return _record("REFUND", idempotency_key, amount)
 
 

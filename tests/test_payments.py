@@ -1,5 +1,3 @@
-"""Payment idempotency, concurrency, timeout/verify and decline tests."""
-
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from decimal import Decimal
@@ -9,7 +7,7 @@ import pytest
 from app.errors import AppError
 from app.services import payments as payment_service
 from app.services import reservations as reservation_service
-from tests.conftest import db_conn, insert_reservation, query_all, query_one
+from tests.conftest import db_conn, execute, insert_reservation, query_all, query_one
 
 
 @pytest.fixture()
@@ -129,7 +127,6 @@ def test_declined_payment_then_retry_with_new_key(pending_booking, monkeypatch):
         == "PENDING"
     )
 
-    # Replaying the declined key returns the same decline, no new charge.
     with pytest.raises(AppError):
         payment_service.pay_reservation(pending_booking["id"], "decline-key")
     assert _gateway_charge_count("decline-key") == 1
@@ -157,10 +154,8 @@ def test_gateway_timeout_leaves_unknown_then_verify_confirms(
         )["status"]
         == "PENDING"
     )
-    # The gateway did record the charge even though the response was lost.
     assert _gateway_charge_count("timeout-key") == 1
 
-    # No blind retry: new key blocked, same key replays the timeout.
     with pytest.raises(AppError) as err:
         payment_service.pay_reservation(pending_booking["id"], "brand-new-key")
     assert err.value.status_code == 409
@@ -175,7 +170,6 @@ def test_gateway_timeout_leaves_unknown_then_verify_confirms(
     assert verified["payment"]["paid_at"] is not None
     assert verified["reservation"]["status"] == "CONFIRMED"
 
-    # Verifying again is a harmless no-op returning the final state.
     again = payment_service.verify_payment(payment["id"])
     assert again["payment"]["status"] == "SUCCESS"
     assert _gateway_charge_count("timeout-key") == 1
@@ -192,8 +186,6 @@ def test_verify_unknown_with_no_gateway_record_marks_failed(clean_db):
             check_out=date(2027, 9, 2),
             booking_ref="AST-VERIF01",
         )
-        from tests.conftest import execute
-
         payment_id = execute(
             """
             INSERT INTO payments (reservation_id, amount, status, idempotency_key, created_at)

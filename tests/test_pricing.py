@@ -1,6 +1,3 @@
-"""Pricing, tax, refund-boundary and IST boundary unit tests (no DB needed
-for the pure functions; DB-backed IST report test lives in test_refunds_revenue.py)."""
-
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -28,7 +25,7 @@ def test_calculate_total_rejects_non_positive_nights():
 
 
 def test_checkin_datetime_is_1400_ist_in_utc():
-    # 14:00 IST == 08:30 UTC on the same calendar date.
+    # 14:00 IST == 08:30 UTC
     assert pricing.checkin_datetime_utc(date(2027, 1, 10)) == datetime(
         2027, 1, 10, 8, 30
     )
@@ -49,7 +46,6 @@ def test_refund_one_second_inside_48h_is_partial():
     amount, reason = pricing.calculate_refund(
         check_in, cutoff + timedelta(seconds=1), Decimal("8400.00"), Decimal("2500.00")
     )
-    # Paid minus one night including tax: 8400 - 2500*1.12 = 5600.
     assert amount == Decimal("5600.00")
     assert "48 hours" in reason
 
@@ -85,7 +81,7 @@ def test_sla_states():
     assert fresh["overall_state"] == "on_track"
 
     at_risk = compute_ticket_sla(base, now=created + timedelta(minutes=12))
-    assert at_risk["response_state"] == "at_risk"  # 12/15 = 80% >= 75%
+    assert at_risk["response_state"] == "at_risk"
 
     breached = compute_ticket_sla(base, now=created + timedelta(minutes=16))
     assert breached["response_state"] == "breached"
@@ -95,7 +91,7 @@ def test_sla_states():
         base,
         status="RESOLVED",
         first_response_at=created + timedelta(minutes=10),
-        resolved_at=created + timedelta(hours=5),  # P1 resolution target is 4h
+        resolved_at=created + timedelta(hours=5),
     )
     result = compute_ticket_sla(resolved_late, now=created + timedelta(days=1))
     assert result["overall_state"] == "breached"

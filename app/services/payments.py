@@ -138,11 +138,11 @@ def pay_reservation(reservation_id: int, idempotency_key: str | None) -> dict:
 
     if replay is not None:
         return _replay_existing(replay, reservation_id)
-    assert payment_id is not None
+    if payment_id is None:
+        raise RuntimeError("Payment initiation did not produce a payment id")
 
     log_event("payment_initiated", reservation_id=reservation_id, payment_id=payment_id)
 
-    # Gateway call happens outside any database transaction.
     try:
         result = gateway_mock.charge(key, reservation["total_amount"])
     except gateway_mock.GatewayTimeout as exc:
@@ -176,7 +176,7 @@ def pay_reservation(reservation_id: int, idempotency_key: str | None) -> dict:
             504,
             "GATEWAY_TIMEOUT",
             "Payment outcome is unknown. Verify the payment before retrying.",
-        )
+        ) from exc
 
     gateway_ref = result["gateway_ref"]
     gateway_status = result["status"]
@@ -195,13 +195,13 @@ def pay_reservation(reservation_id: int, idempotency_key: str | None) -> dict:
             reservation_id=reservation_id,
             payment_id=payment_id,
         ) as cur:
-            # Same lock order as cancellation and verification: reservation, then payment.
+            # Lock order: reservation first, then payment.
             reservation = lock_reservation(cur, reservation_id)
             payment = lock_payment(cur, payment_id, "id, status, gateway_txn_id")
 
             expected_final = "SUCCESS" if gateway_status == "SUCCESS" else "FAILED"
             if payment["status"] == expected_final:
-                pass  # verification may already have finalized this outcome
+                pass
             elif payment["status"] != "PENDING":
                 raise AppError(
                     409,
@@ -243,12 +243,12 @@ def pay_reservation(reservation_id: int, idempotency_key: str | None) -> dict:
                     (gateway_ref, payment_id),
                 )
                 changed = True
-    except pymysql.MySQLError:
+    except pymysql.MySQLError as exc:
         raise AppError(
             500,
             "PAYMENT_UPDATE_FAILED",
             "The payment was processed but could not be recorded. Verify the payment before retrying.",
-        )
+        ) from exc
 
     if changed:
         log_event(
@@ -321,7 +321,7 @@ def verify_payment(payment_id: int, expected_reservation_id: int | None = None) 
         current = lock_payment(cur, payment_id)
 
         if current["status"] not in ("PENDING", "UNKNOWN"):
-            pass  # already finalized concurrently
+            pass
         elif gateway is not None and gateway["status"] == "SUCCESS":
             if reservation["status"] not in ("PENDING", "CONFIRMED"):
                 raise AppError(
@@ -355,12 +355,10 @@ def verify_payment(payment_id: int, expected_reservation_id: int | None = None) 
             )
             updated_status = "FAILED"
         elif current["status"] == "UNKNOWN":
-            # The timed-out call had finished and the gateway has no record: no money moved.
             cur.execute(
                 "UPDATE payments SET status = 'FAILED' WHERE id = %s", (payment_id,)
             )
             updated_status = "FAILED"
-        # PENDING with no gateway record: may still be in flight, leave unchanged.
 
     if updated_status:
         log_event(

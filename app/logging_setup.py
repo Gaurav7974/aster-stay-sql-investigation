@@ -1,5 +1,3 @@
-"""Never log guest names, emails, phones or other personal data."""
-
 import json
 import logging
 import re

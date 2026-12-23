@@ -1,14 +1,3 @@
-"""Deterministic synthetic seed for Aster Stay Support Lab.
-
-Usage:
-    python -m db.seed                     # seed an empty database
-    python -m db.seed --reset --yes       # clear lab tables, then seed
-    python -m db.seed --reservations 1000 --rooms 20 --guests 50 --seed 7
-
-Defaults: 300 rooms, 5,000 guests, 50,000 reservations over 730 days before
-the reference date plus 60 days ahead. All timestamps are UTC and <= ref 00:00.
-"""
-
 import argparse
 import random
 import re
@@ -17,6 +6,7 @@ import time
 from datetime import date, datetime, timedelta
 from datetime import time as dt_time
 from decimal import Decimal
+from typing import NamedTuple
 
 from faker import Faker
 
@@ -53,6 +43,71 @@ ROOM_TYPES = (
     ("Suite", Decimal("7500.00")),
 )
 
+
+class RoomRow(NamedTuple):
+    id: int
+    room_number: str
+    room_type: str
+    nightly_rate: Decimal
+
+
+class GuestRow(NamedTuple):
+    id: int
+    first_name: str
+    last_name: str
+    email: str
+    phone: str
+    created_at: datetime
+
+
+class ReservationRow(NamedTuple):
+    id: int
+    booking_ref: str
+    guest_id: int
+    room_id: int
+    check_in: date
+    check_out: date
+    nightly_rate: Decimal
+    total_amount: Decimal
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    cancelled_at: datetime | None
+
+
+class PaymentRow(NamedTuple):
+    id: int
+    reservation_id: int
+    amount: Decimal
+    status: str
+    idempotency_key: str
+    gateway_txn_id: str | None
+    created_at: datetime
+    paid_at: datetime | None
+
+
+class RefundRow(NamedTuple):
+    id: int
+    reservation_id: int
+    payment_id: int
+    amount: Decimal
+    status: str
+    reason: str
+    gateway_refund_id: str | None
+    created_at: datetime
+    processed_at: datetime | None
+
+
+class GatewayRow(NamedTuple):
+    id: int
+    gateway_ref: str
+    idempotency_key: str
+    txn_type: str
+    amount: Decimal
+    status: str
+    created_at: datetime
+
+
 _SAFE_RESET_RE = re.compile(r"^hotel_lab(_[a-z0-9_]+)?$")
 
 
@@ -60,7 +115,7 @@ def is_safe_reset_database(name: str) -> bool:
     return bool(_SAFE_RESET_RE.match(name)) and not name.endswith("_test")
 
 
-def _room_rows(count: int, rng: random.Random) -> list[tuple]:
+def _room_rows(count: int, rng: random.Random) -> list[RoomRow]:
     rows = []
     for i in range(count):
         floor = i // 20 + 1
@@ -74,10 +129,11 @@ def _room_rows(count: int, rng: random.Random) -> list[tuple]:
             room_type, base_rate = ROOM_TYPES[2]
         else:
             room_type, base_rate = ROOM_TYPES[3]
-        # Vary each room's rate slightly around its type base rate (nearest 10 INR).
         jittered = base_rate * Decimal(str(1 + rng.uniform(-0.12, 0.12)))
         rate = (jittered / 10).quantize(Decimal(1), rounding="ROUND_HALF_UP") * 10
-        rows.append((i + 1, room_number, room_type, rate.quantize(Decimal("0.01"))))
+        rows.append(
+            RoomRow(i + 1, room_number, room_type, rate.quantize(Decimal("0.01")))
+        )
     return rows
 
 
@@ -93,7 +149,7 @@ def _clean_name(raw: str) -> str:
     return " ".join(words).strip(" .")[:100]
 
 
-def _guest_rows(count: int, seed: int, ref_instant: datetime) -> list[tuple]:
+def _guest_rows(count: int, seed: int, ref_instant: datetime) -> list[GuestRow]:
     fake = Faker("en_IN")
     fake.seed_instance(seed)
     rng = random.Random(seed ^ 0x5EED)
@@ -119,14 +175,15 @@ def _guest_rows(count: int, seed: int, ref_instant: datetime) -> list[tuple]:
         created_at = ref_instant - timedelta(
             days=rng.randint(365, 1100), minutes=rng.randint(0, 23 * 60)
         )
-        rows.append((i, first, last, email, phone, created_at))
+        rows.append(GuestRow(i, first, last, email, phone, created_at))
     return rows
 
 
 def _plan_nights(
     target: int, window_days: int, rng: random.Random
 ) -> tuple[list[int], list[int]]:
-    """Return per-stay nights and per-stay trailing gaps fitting exactly in the window."""
+    if target > window_days:
+        raise ValueError(f"Cannot place {target} stays in a {window_days}-day window")
     nights = [rng.randint(1, 6) for _ in range(target)]
     while sum(nights) > window_days:
         idx = rng.randrange(target)
@@ -134,14 +191,8 @@ def _plan_nights(
             nights[idx] -= 1
 
     slack = window_days - sum(nights)
-    # Split the spare days into `target` gaps using sorted random cut points.
-    cuts = []
-    for _ in range(target - 1):
-        cuts.append(rng.randint(0, slack))
-    cuts.sort()
-
-    if not cuts:
-        return nights, [slack]
+    # Use target + 1 gaps so the last stay also gets trailing slack.
+    cuts = sorted(rng.randint(0, slack) for _ in range(target))
 
     gaps = [cuts[0]]
     for i in range(1, len(cuts)):
@@ -154,6 +205,87 @@ def _failed_time(created_at: datetime, paid_at: datetime) -> datetime:
     gap = int((paid_at - created_at).total_seconds())
     offset = max(1, min(gap - 1, gap * 2 // 5))
     return created_at + timedelta(seconds=offset)
+
+
+def _renumber_dataset(
+    reservations: list[ReservationRow],
+    payments: list[PaymentRow],
+    refunds: list[RefundRow],
+    gateway: list[GatewayRow],
+) -> tuple[list[ReservationRow], list[PaymentRow], list[RefundRow], list[GatewayRow]]:
+    reservations.sort(key=lambda row: (row.created_at, row.id))
+    new_res_id: dict[int, int] = {}
+    ordered_reservations: list[ReservationRow] = []
+    for pos, row in enumerate(reservations, start=1):
+        new_res_id[row.id] = pos
+        ordered_reservations.append(
+            row._replace(id=pos, booking_ref=f"AST-{1000000 + pos}")
+        )
+
+    payments.sort(key=lambda row: (row.created_at, row.id))
+    new_pay_id: dict[int, int] = {}
+    gw_ref_to_key: dict[str | None, str] = {}
+    ordered_payments: list[PaymentRow] = []
+    for pos, pay in enumerate(payments, start=1):
+        new_pay_id[pay.id] = pos
+        new_res = new_res_id[pay.reservation_id]
+        suffix = "-pay" if pay.idempotency_key.endswith("-pay") else "-fail"
+        new_key = f"seed-{new_res}{suffix}"
+        gw_ref_to_key[pay.gateway_txn_id] = new_key
+        ordered_payments.append(
+            pay._replace(id=pos, reservation_id=new_res, idempotency_key=new_key)
+        )
+
+    refund_gw_ref_to_res = {
+        ref.gateway_refund_id: new_res_id[ref.reservation_id]
+        for ref in refunds
+        if ref.gateway_refund_id is not None
+    }
+    refunds.sort(key=lambda row: (row.created_at, row.id))
+    ordered_refunds = [
+        ref._replace(
+            id=pos,
+            reservation_id=new_res_id[ref.reservation_id],
+            payment_id=new_pay_id[ref.payment_id],
+        )
+        for pos, ref in enumerate(refunds, start=1)
+    ]
+
+    gateway.sort(key=lambda row: (row.created_at, row.id))
+    old_ref_to_new_ref: dict[str, str] = {}
+    ordered_gateway: list[GatewayRow] = []
+    for pos, gw in enumerate(gateway, start=1):
+        new_ref = f"GW-{pos:010d}"
+        old_ref_to_new_ref[gw.gateway_ref] = new_ref
+        if gw.txn_type == "CHARGE":
+            key = gw_ref_to_key[gw.gateway_ref]
+        else:
+            key = f"refund-seed-{refund_gw_ref_to_res[gw.gateway_ref]}"
+        ordered_gateway.append(
+            gw._replace(id=pos, gateway_ref=new_ref, idempotency_key=key)
+        )
+
+    final_payments = [
+        pay._replace(
+            gateway_txn_id=old_ref_to_new_ref.get(
+                pay.gateway_txn_id, pay.gateway_txn_id
+            )
+            if pay.gateway_txn_id is not None
+            else None
+        )
+        for pay in ordered_payments
+    ]
+    final_refunds = [
+        ref._replace(
+            gateway_refund_id=old_ref_to_new_ref.get(
+                ref.gateway_refund_id, ref.gateway_refund_id
+            )
+            if ref.gateway_refund_id is not None
+            else None
+        )
+        for ref in ordered_refunds
+    ]
+    return ordered_reservations, final_payments, final_refunds, ordered_gateway
 
 
 def build_dataset(
@@ -172,16 +304,16 @@ def build_dataset(
         if not isinstance(value, int) or value < 1:
             raise ValueError(f"{label} must be a positive integer")
     ref_date = reference_date or pricing.ist_today()
-    ref_instant = datetime.combine(ref_date, dt_time(0, 0))  # 05:30 IST, stored as UTC
+    ref_instant = datetime.combine(ref_date, dt_time(0, 0))
     rng = random.Random(seed)
 
     rooms = _room_rows(rooms_count, rng)
     guests = _guest_rows(guests_count, seed, ref_instant)
 
-    reservations: list[tuple] = []
-    payments: list[tuple] = []
-    refunds: list[tuple] = []
-    gateway: list[tuple] = []
+    reservations: list[ReservationRow] = []
+    payments: list[PaymentRow] = []
+    refunds: list[RefundRow] = []
+    gateway: list[GatewayRow] = []
     refund_id = 0
 
     def add_gateway(
@@ -189,7 +321,9 @@ def build_dataset(
     ) -> str:
         gw_id = len(gateway) + 1
         gateway_ref = f"GW-{gw_id:010d}"
-        gateway.append((gw_id, gateway_ref, key, txn_type, amount, status, created_at))
+        gateway.append(
+            GatewayRow(gw_id, gateway_ref, key, txn_type, amount, status, created_at)
+        )
         return gateway_ref
 
     def add_payment(
@@ -198,14 +332,23 @@ def build_dataset(
         status: str,
         key: str,
         created_at: datetime,
-        paid_at,
+        paid_at: datetime | None,
     ) -> int:
         payment_id = len(payments) + 1
         gw_status = "SUCCESS" if status == "SUCCESS" else "DECLINED"
         gw_time = paid_at if paid_at is not None else created_at
         gateway_ref = add_gateway("CHARGE", key, amount, gw_status, gw_time)
         payments.append(
-            (payment_id, res_id, amount, status, key, gateway_ref, created_at, paid_at)
+            PaymentRow(
+                payment_id,
+                res_id,
+                amount,
+                status,
+                key,
+                gateway_ref,
+                created_at,
+                paid_at,
+            )
         )
         return payment_id
 
@@ -307,7 +450,7 @@ def build_dataset(
                             processed_at,
                         )
                         refunds.append(
-                            (
+                            RefundRow(
                                 refund_id,
                                 stay_id,
                                 success_payment_id,
@@ -332,13 +475,9 @@ def build_dataset(
                     else:
                         status, paid = "CONFIRMED", True
 
-                created_at = checkin_utc - timedelta(
-                    days=rng.randint(1, 45), seconds=rng.randint(0, 86399)
-                )
-                if created_at > latest_created - timedelta(minutes=rng.randint(0, 60)):
-                    created_at = latest_created - timedelta(
-                        minutes=rng.randint(0, 60), seconds=rng.randint(0, 59)
-                    )
+                max_created = min(latest_created, checkin_utc - timedelta(days=1))
+                lead_seconds = rng.randint(0, 45 * 86400)
+                created_at = max_created - timedelta(seconds=lead_seconds)
                 if paid:
                     paid_at = created_at + timedelta(
                         minutes=rng.randint(2, 120), seconds=rng.randint(0, 59)
@@ -391,7 +530,7 @@ def build_dataset(
                         )
 
             reservations.append(
-                (
+                ReservationRow(
                     stay_id,
                     f"AST-{1000000 + stay_id}",
                     guest_id,
@@ -407,143 +546,9 @@ def build_dataset(
                 )
             )
 
-    # Sort reservations chronologically so IDs grow with booking time.
-    reservations.sort(key=lambda row: (row[9], row[0]))
-    new_res_id = {}
-    ordered_reservations = []
-    for pos, row in enumerate(reservations, start=1):
-        old_id, _old_ref, *rest = row
-        new_res_id[old_id] = pos
-        ordered_reservations.append((pos, f"AST-{1000000 + pos}", *rest))
-    reservations = ordered_reservations
-
-    # Sort payments chronologically and remap reservation_id and idempotency key.
-    payments.sort(key=lambda row: (row[6], row[0]))
-    new_pay_id = {}
-    gw_ref_to_key = {}
-    ordered_payments = []
-    for pos, (
-        old_id,
-        old_res,
-        amount,
-        status,
-        old_key,
-        gw_ref,
-        created_at,
-        paid_at,
-    ) in enumerate(payments, start=1):
-        new_pay_id[old_id] = pos
-        new_res = new_res_id[old_res]
-        suffix = "-pay" if old_key.endswith("-pay") else "-fail"
-        new_key = f"seed-{new_res}{suffix}"
-        gw_ref_to_key[gw_ref] = new_key
-        ordered_payments.append(
-            (pos, new_res, amount, status, new_key, gw_ref, created_at, paid_at)
-        )
-    payments = ordered_payments
-
-    refund_gw_ref_to_res = {}
-    for row in refunds:
-        old_res = row[1]
-        gw_ref = row[6]
-        if gw_ref is not None:
-            refund_gw_ref_to_res[gw_ref] = new_res_id[old_res]
-
-    # Sort refunds by (created_at, id).
-    refunds.sort(key=lambda row: (row[7], row[0]))
-    ordered_refunds = []
-    for pos, (
-        _old_id,
-        old_res,
-        old_pay,
-        amount,
-        status,
-        reason,
-        gw_ref,
-        created_at,
-        processed_at,
-    ) in enumerate(refunds, start=1):
-        ordered_refunds.append(
-            (
-                pos,
-                new_res_id[old_res],
-                new_pay_id[old_pay],
-                amount,
-                status,
-                reason,
-                gw_ref,
-                created_at,
-                processed_at,
-            )
-        )
-    refunds = ordered_refunds
-
-    # Sort gateway records chronologically and assign sequential GW references.
-    gateway.sort(key=lambda row: (row[6], row[0]))
-    old_ref_to_new_ref = {}
-    ordered_gateway = []
-    for pos, (
-        _old_id,
-        old_ref,
-        _old_key,
-        txn_type,
-        amount,
-        status,
-        created_at,
-    ) in enumerate(gateway, start=1):
-        new_ref = f"GW-{pos:010d}"
-        old_ref_to_new_ref[old_ref] = new_ref
-        if txn_type == "CHARGE":
-            key = gw_ref_to_key[old_ref]
-        else:
-            key = f"refund-seed-{refund_gw_ref_to_res[old_ref]}"
-        ordered_gateway.append(
-            (pos, new_ref, key, txn_type, amount, status, created_at)
-        )
-    gateway = ordered_gateway
-
-    updated_payments = []
-    for p_id, res_id, amount, status, key, gw_ref, created_at, paid_at in payments:
-        updated_payments.append(
-            (
-                p_id,
-                res_id,
-                amount,
-                status,
-                key,
-                old_ref_to_new_ref.get(gw_ref, gw_ref),
-                created_at,
-                paid_at,
-            )
-        )
-    payments = updated_payments
-
-    updated_refunds = []
-    for (
-        r_id,
-        res_id,
-        pay_id,
-        amount,
-        status,
-        reason,
-        gw_ref,
-        created_at,
-        processed_at,
-    ) in refunds:
-        updated_refunds.append(
-            (
-                r_id,
-                res_id,
-                pay_id,
-                amount,
-                status,
-                reason,
-                old_ref_to_new_ref.get(gw_ref, gw_ref),
-                created_at,
-                processed_at,
-            )
-        )
-    refunds = updated_refunds
+    reservations, payments, refunds, gateway = _renumber_dataset(
+        reservations, payments, refunds, gateway
+    )
 
     return {
         "reference_date": ref_date,
@@ -712,9 +717,7 @@ def main(argv=None) -> int:
 
         conn = db.connect()
         try:
-            if args.reset:
-                reset_lab_tables(conn)
-            else:
+            if not args.reset:
                 busy = non_empty_tables(conn)
                 if busy:
                     print(
@@ -724,14 +727,16 @@ def main(argv=None) -> int:
                     )
                     return 1
             started = time.perf_counter()
-            dataset = seed_database(
-                conn,
+            dataset = build_dataset(
                 rooms_count=args.rooms,
                 guests_count=args.guests,
                 reservations_count=args.reservations,
                 seed=args.seed,
                 reference_date=reference_date,
             )
+            if args.reset:
+                reset_lab_tables(conn)
+            write_dataset(conn, dataset)
             elapsed = time.perf_counter() - started
         finally:
             conn.close()

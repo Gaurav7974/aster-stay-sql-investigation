@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from ...errors import AppError
 from ...services import payments, pricing, refunds, reservations, rooms
 from ...templating import render
-from ..api import parse_date_param
+from ..api import parse_date_param, parse_required_date
 
 router = APIRouter(prefix="/reservations", include_in_schema=False)
 
@@ -105,8 +105,8 @@ def reservations_list(
 
 
 def _rooms_for_form(check_in_raw: str, check_out_raw: str):
-    check_in = parse_date_param(check_in_raw, "check_in")
-    check_out = parse_date_param(check_out_raw, "check_out")
+    check_in = parse_required_date(check_in_raw, "check_in")
+    check_out = parse_required_date(check_out_raw, "check_out")
     return rooms.available_rooms(check_in, check_out)
 
 
@@ -164,15 +164,15 @@ async def reservation_new_submit(request: Request):
     }
     availability = None
     try:
-        check_in = parse_date_param(form["check_in"], "check_in")
-        check_out = parse_date_param(form["check_out"], "check_out")
+        check_in = parse_required_date(form["check_in"], "check_in")
+        check_out = parse_required_date(form["check_out"], "check_out")
         rooms.validate_stay_dates(check_in, check_out)
         try:
             room_id = int(form["room_id"]) if form["room_id"] else 0
-        except ValueError:
+        except ValueError as exc:
             raise AppError(
                 400, "VALIDATION_ERROR", "Select a room from the available list"
-            )
+            ) from exc
         if room_id <= 0:
             raise AppError(
                 400, "VALIDATION_ERROR", "Select a room from the available list"
@@ -270,8 +270,10 @@ async def reservation_verify(request: Request, reservation_id: int):
     raw = await request.form()
     try:
         payment_id = int(str(raw.get("payment_id", "")))
-    except ValueError:
-        raise AppError(400, "VALIDATION_ERROR", "payment_id must be an integer")
+    except ValueError as exc:
+        raise AppError(
+            400, "VALIDATION_ERROR", "payment_id must be an integer"
+        ) from exc
     result = payments.verify_payment(payment_id, expected_reservation_id=reservation_id)
     notice = {
         "SUCCESS": "verified",

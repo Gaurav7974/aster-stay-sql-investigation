@@ -21,7 +21,6 @@ def log_rollback(label: str, **fields) -> None:
 
 @contextmanager
 def transaction(label: str, **log_fields):
-    """Yield a cursor; commit on success, roll back on error."""
     conn = db.connect()
     try:
         conn.begin()

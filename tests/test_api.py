@@ -1,5 +1,3 @@
-"""HTTP API contract tests: status codes, error shape, request ids, demo mode."""
-
 from datetime import date, timedelta
 
 from app.services import reservations as reservation_service
@@ -33,16 +31,13 @@ def test_error_shape_and_generated_request_id(client):
 
 
 def test_validation_errors_are_400_not_422(client):
-    # Missing required field.
     resp = client.post("/api/guests", json={"first_name": "Only"})
     assert resp.status_code == 400
     assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
 
-    # Invalid email caught by the service layer.
     resp = client.post("/api/guests", json=_guest_payload(email="not-an-email"))
     assert resp.status_code == 400
 
-    # Wrong JSON type.
     resp = client.post("/api/guests", json=_guest_payload(first_name=123))
     assert resp.status_code == 400
 
@@ -98,7 +93,6 @@ def test_full_booking_flow_via_api(client, clean_db):
     assert conflict.status_code == 409
     assert conflict.json()["error"]["code"] == "ROOM_UNAVAILABLE"
 
-    # Payment requires the header.
     missing = client.post(f"/api/reservations/{reservation['id']}/payments")
     assert missing.status_code == 400
 
@@ -114,7 +108,6 @@ def test_full_booking_flow_via_api(client, clean_db):
     assert checkin.status_code == 200
     assert checkin.json()["status"] == "CHECKED_IN"
 
-    # Checked-in bookings cannot be cancelled.
     cancel = client.post(f"/api/reservations/{reservation['id']}/cancel")
     assert cancel.status_code == 409
 
@@ -134,7 +127,7 @@ def test_cancel_via_api_and_double_cancel(client, clean_db):
     resp = client.post(f"/api/reservations/{created['id']}/cancel")
     assert resp.status_code == 200
     assert resp.json()["reservation"]["status"] == "CANCELLED"
-    assert resp.json()["refund"] is None  # unpaid pending booking
+    assert resp.json()["refund"] is None
 
     again = client.post(f"/api/reservations/{created['id']}/cancel")
     assert again.status_code == 409

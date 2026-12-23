@@ -3,7 +3,7 @@ from fastapi import APIRouter, Query, Request
 from ...errors import AppError
 from ...services import pricing, revenue
 from ...templating import render
-from ..api import parse_date_param
+from ..api import parse_required_date
 
 router = APIRouter(prefix="/reports", include_in_schema=False)
 
@@ -16,7 +16,7 @@ def daily_revenue_page(request: Request, date: str | None = Query(None, alias="d
     error = None
     status_code = 200
     try:
-        day = parse_date_param(date_value, "date")
+        day = parse_required_date(date_value, "date")
         report = revenue.daily_revenue(day)
     except AppError as exc:
         error = exc

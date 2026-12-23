@@ -1,5 +1,3 @@
-"""Revenue is by IST calendar date, not the UTC storage date."""
-
 from datetime import date
 from decimal import Decimal
 
@@ -41,12 +39,8 @@ def daily_revenue(day: date) -> dict:
     finally:
         conn.close()
 
-    payments_total = Decimal("0.00")
-    for row in payments:
-        payments_total += row["amount"]
-    refunds_total = Decimal("0.00")
-    for row in refunds:
-        refunds_total += row["amount"]
+    payments_total = sum((row["amount"] for row in payments), Decimal("0.00"))
+    refunds_total = sum((row["amount"] for row in refunds), Decimal("0.00"))
     return {
         "date": day,
         "timezone": "Asia/Kolkata (IST, UTC+05:30)",

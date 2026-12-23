@@ -1,10 +1,3 @@
-"""Validate clean seed data against business rules.
-
-Run:  python -m db.validate_clean_data
-Exit code 0 means zero violations. Gateway matching runs in Python so
-validation does not require indexes on idempotency_key.
-"""
-
 import argparse
 import sys
 from collections import Counter
@@ -14,8 +7,7 @@ from datetime import time as dt_time
 from app import config, db
 from app.services import pricing
 
-# Each entry: (name, description, sql).
-# Queries return a single count `n`; the expected value is always 0.
+# (name, description, sql returning violation count n)
 SQL_CHECKS = [
     (
         "reservation_pricing",

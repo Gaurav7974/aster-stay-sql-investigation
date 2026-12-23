@@ -1,5 +1,3 @@
-"""Cancellation/refund rules and IST daily revenue tests."""
-
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -26,7 +24,7 @@ def _paid_reservation(clean_db, *, days_ahead, nights=3, ref_suffix="001", room=
             booking_ref=f"AST-RFD{ref_suffix}",
         )
         total = pricing.calculate_total(nights, Decimal("2500.00"))
-        # paid_at is five minutes ago (UTC) - inside any IST day we assert on.
+        # 5 min ago UTC stays inside the current IST day.
         paid_at = pricing.now_utc_naive() - timedelta(minutes=5)
         payment_id = insert_payment(
             conn,
@@ -54,7 +52,7 @@ def test_late_cancellation_retains_one_night_with_tax(clean_db):
     reservation_id, total, _pay = _paid_reservation(clean_db, days_ahead=1)
     result = refund_service.cancel_reservation(reservation_id)
     expected = total - pricing.one_night_with_tax(Decimal("2500.00"))
-    assert result["refund"]["amount"] == expected == Decimal("5600.00")  # 8400 - 2800
+    assert result["refund"]["amount"] == expected == Decimal("5600.00")
     assert "within 48 hours" in result["refund"]["reason"]
 
 
@@ -163,7 +161,6 @@ def test_revenue_ist_midnight_boundary(clean_db):
             key="rev-next-day",
             paid_at=datetime(2026, 12, 22, 18, 30, 0),
         )  # IST 23 Dec 00:00:00
-        # A FAILED payment on the 22nd must not count.
         insert_payment(
             conn,
             rid,
@@ -200,6 +197,5 @@ def test_revenue_subtracts_refunds_on_processed_date(clean_db):
     assert report["refunds_count"] == 1
     assert report["refunds_total"] == total
     assert report["refunds"][0]["payment_id"] == payment_id
-    # The seeded SUCCESS payment was paid minutes ago, on the same IST day.
     assert report["payments_total"] == total
     assert report["net_total"] == Decimal("0.00")

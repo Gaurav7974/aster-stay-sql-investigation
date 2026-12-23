@@ -1,9 +1,3 @@
-"""Create the configured database if needed and apply db/schema.sql.
-
-Run:  python -m db.init
-This never drops or deletes existing tables or data.
-"""
-
 import re
 import sys
 from pathlib import Path
