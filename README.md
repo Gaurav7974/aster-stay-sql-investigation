@@ -70,8 +70,7 @@ python -m db.validate_clean_data
 uvicorn app.main:app --port 8000
 ```
 
-Full details, environment variables and troubleshooting: [SETUP.md](SETUP.md).
-Deployment and the read-only demo mode: [DEPLOYMENT.md](DEPLOYMENT.md).
+For public hosting, set `APP_MODE=demo` (blocks all non-GET requests with `403 DEMO_READ_ONLY`), use strong DB passwords, and run `python -m db.seed` once. The container binds to `${PORT:-${APP_PORT:-8000}}` and parses `MYSQL_URL` / `DATABASE_URL` when `DB_HOST` is unset. See `.env.example` for all settings.
 
 ## Screenshots
 
