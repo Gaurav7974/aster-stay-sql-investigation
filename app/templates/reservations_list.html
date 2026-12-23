@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, error_alert %}
+{% block title %}Reservations &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Reservations</h1>
+    <p class="subtitle">Search bookings by reference, phone, guest last name or check-in date.</p>
+  </div>
+  {% if not read_only %}
+  <a class="btn btn-primary" href="/reservations/new">New booking</a>
+  {% endif %}
+</div>
+
+<section class="panel" aria-labelledby="search-heading">
+  <h2 id="search-heading" class="sr-only">Search reservations</h2>
+  <form method="get" action="/reservations" class="filter-form">
+    <div class="field">
+      <label for="ref">Booking reference</label>
+      <input type="text" id="ref" name="ref" value="{{ filters.ref }}" maxlength="30" placeholder="e.g. AST-1000001">
+    </div>
+    <div class="field">
+      <label for="phone">Phone</label>
+      <input type="text" id="phone" name="phone" value="{{ filters.phone }}" maxlength="30">
+    </div>
+    <div class="field">
+      <label for="last_name">Guest last name</label>
+      <input type="text" id="last_name" name="last_name" value="{{ filters.last_name }}" maxlength="100">
+    </div>
+    <div class="field">
+      <label for="from">Check-in from</label>
+      <input type="date" id="from" name="from" value="{{ filters.from }}">
+    </div>
+    <div class="field">
+      <label for="to">Check-in to</label>
+      <input type="date" id="to" name="to" value="{{ filters.to }}">
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <a class="btn btn-secondary" href="/reservations">Clear</a>
+    </div>
+  </form>
+</section>
+
+{{ error_alert(error) }}
+
+{% if result %}
+<section class="panel" aria-labelledby="results-heading">
+  <div class="panel-head">
+    <h2 id="results-heading">Results <span class="count">{{ result.total }}</span></h2>
+    {% if result.total_pages > 0 %}
+    <span class="muted">Page {{ result.page }} of {{ result.total_pages }}</span>
+    {% endif %}
+  </div>
+  {% if result["items"] %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Booking</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Status</th>
+          <th class="num">Total (INR)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for res in result["items"] %}
+        <tr>
+          <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+          <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
+          <td>{{ res.room.room_number }} <span class="muted">{{ res.room.room_type }}</span></td>
+          <td>{{ res.check_in|date_fmt }}</td>
+          <td>{{ res.check_out|date_fmt }}</td>
+          <td>{{ badge(res.status) }}</td>
+          <td class="num">{{ res.total_amount|money }}</td>
+          <td class="cell-action"><a href="/reservations/{{ res.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if prev_url or next_url %}
+  <nav class="pagination" aria-label="Reservation pages">
+    {% if prev_url %}<a class="btn btn-secondary" href="{{ prev_url }}">Previous</a>{% endif %}
+    {% if next_url %}<a class="btn btn-secondary" href="{{ next_url }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="empty">No bookings match these filters.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

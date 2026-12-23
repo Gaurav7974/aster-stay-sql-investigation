@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Error {{ request_id }} &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Request could not be completed</h1>
+    <p class="subtitle">The system returned an error for this request.</p>
+  </div>
+</div>
+<div class="panel">
+  <div class="alert alert-error" role="alert">
+    <p><strong>{{ error_message }}</strong></p>
+    <p class="alert-meta">Code <code>{{ error_code }}</code> &middot; Request ID <code>{{ request_id }}</code></p>
+  </div>
+  <p>Quote the request ID above if you report this problem. The same ID appears in the application log.</p>
+  <p><a class="btn btn-secondary" href="/">Back to dashboard</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, error_alert %}
+{% block title %}New ticket &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New ticket</h1>
+    <p class="subtitle">Record a support issue. Priority targets: P1 15 min / 4 h, P2 30 min / 8 h, P3 4 h / 72 h, P4 24 h / 120 h (first response / resolution).</p>
+  </div>
+  <a class="btn btn-secondary" href="/tickets">Back to tickets</a>
+</div>
+
+{{ error_alert(error) }}
+
+{% if read_only %}
+<div class="panel">
+  <div class="alert alert-info" role="status">Creating tickets is disabled in read-only demonstration mode.</div>
+  <p><a href="/tickets">Return to tickets</a></p>
+</div>
+{% else %}
+<form method="post" action="/tickets/new" class="panel form-panel" novalidate>
+  <div class="form-grid">
+    <div class="field field-wide">
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" value="{{ form.title }}" maxlength="200" required>
+    </div>
+    <div class="field field-wide">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="5" required>{{ form.description }}</textarea>
+    </div>
+    <div class="field">
+      <label for="reporter">Reporter</label>
+      <input type="text" id="reporter" name="reporter" value="{{ form.reporter }}" maxlength="120" required>
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <input type="text" id="category" name="category" value="{{ form.category }}" maxlength="60" placeholder="e.g. Payments, Booking, Revenue" required>
+    </div>
+    <div class="field">
+      <label for="priority">Priority</label>
+      <select id="priority" name="priority" required>
+        {% for priority in priorities %}
+        <option value="{{ priority }}"{% if form.priority == priority %} selected{% endif %}>{{ priority }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="reservation_id">Linked reservation ID (optional)</label>
+      <input type="number" id="reservation_id" name="reservation_id" value="{{ form.reservation_id }}" min="1" step="1">
+    </div>
+  </div>
+  {% if linked_reservation %}
+  <div class="linked-box">
+    <p><strong>Linked booking:</strong>
+      <a href="/reservations/{{ linked_reservation.id }}">{{ linked_reservation.booking_ref }}</a>
+      {{ badge(linked_reservation.status) }}
+    </p>
+    <p class="muted">{{ linked_reservation.guest.first_name }} {{ linked_reservation.guest.last_name }} &middot;
+      Room {{ linked_reservation.room.room_number }} &middot;
+      {{ linked_reservation.check_in|date_fmt }} to {{ linked_reservation.check_out|date_fmt }}</p>
+  </div>
+  {% endif %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Create ticket</button>
+    <a class="btn btn-secondary" href="/tickets">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

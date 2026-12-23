@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, error_alert, notice_alert %}
+{% block title %}{{ reservation.booking_ref }} &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="crumb"><a href="/reservations">Reservations</a> / {{ reservation.booking_ref }}</p>
+    <h1>{{ reservation.booking_ref }} {{ badge(reservation.status) }}</h1>
+    <p class="subtitle">{{ reservation.room.room_type }} &middot; {{ reservation.check_in|date_fmt }} to {{ reservation.check_out|date_fmt }}</p>
+  </div>
+  <div class="head-actions">
+    {% if not read_only %}
+    <a class="btn btn-secondary" href="/tickets/new?reservation_id={{ reservation.id }}">Raise ticket</a>
+    {% endif %}
+    <a class="btn btn-secondary" href="/reservations">Back to reservations</a>
+  </div>
+</div>
+
+{{ notice_alert(notice) }}
+{{ error_alert(error) }}
+
+{% if flags.blocking_payment %}
+<div class="alert alert-warning" role="status">
+  {% if flags.blocking_payment.status == 'UNKNOWN' %}
+  <p><strong>Payment #{{ flags.blocking_payment.id }} has an unknown outcome (gateway timeout).</strong> Verify the payment with the gateway before retrying payment or cancelling.</p>
+  {% else %}
+  <p><strong>Payment #{{ flags.blocking_payment.id }} is still pending confirmation.</strong> Verify it with the gateway before retrying.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if not read_only %}
+<div class="action-bar" aria-label="Booking actions">
+  {% if flags.can_pay %}
+  <form method="post" action="/reservations/{{ reservation.id }}/pay" class="inline-form">
+    <input type="hidden" name="idempotency_key" value="{{ pay_key }}">
+    <button type="submit" class="btn btn-primary">Pay {{ reservation.total_amount|money }} INR</button>
+  </form>
+  {% endif %}
+  {% if flags.blocking_payment %}
+  <form method="post" action="/reservations/{{ reservation.id }}/verify" class="inline-form">
+    <input type="hidden" name="payment_id" value="{{ flags.blocking_payment.id }}">
+    <button type="submit" class="btn btn-primary">Verify payment #{{ flags.blocking_payment.id }}</button>
+  </form>
+  {% endif %}
+  {% if flags.can_check_in %}
+  <form method="post" action="/reservations/{{ reservation.id }}/check-in" class="inline-form">
+    <button type="submit" class="btn btn-primary">Check in guest</button>
+  </form>
+  {% endif %}
+  {% if flags.can_check_out %}
+  <form method="post" action="/reservations/{{ reservation.id }}/check-out" class="inline-form">
+    <button type="submit" class="btn btn-primary">Check out guest</button>
+  </form>
+  {% endif %}
+  {% if flags.can_cancel %}
+  <form method="post" action="/reservations/{{ reservation.id }}/cancel" class="inline-form">
+    <button type="submit" class="btn btn-danger">Cancel booking</button>
+  </form>
+  {% endif %}
+</div>
+{% if flags.can_cancel %}
+<p class="hint">Cancellation policy: full refund if cancelled at least 48 hours before 14:00 IST check-in; otherwise one night including tax is retained.</p>
+{% endif %}
+{% else %}
+<p class="read-only-note">Read-only demonstration: payment, cancellation and check-in actions are disabled.</p>
+{% endif %}
+
+<div class="detail-grid">
+  <section class="panel" aria-labelledby="guest-heading">
+    <h2 id="guest-heading">Guest</h2>
+    <dl class="detail-list">
+      <dt>Name</dt><dd>{{ reservation.guest.first_name }} {{ reservation.guest.last_name }}</dd>
+      <dt>Email</dt><dd>{{ reservation.guest.email }}</dd>
+      <dt>Phone</dt><dd>{{ reservation.guest.phone }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="stay-heading">
+    <h2 id="stay-heading">Stay and charges</h2>
+    <dl class="detail-list">
+      <dt>Room</dt><dd>{{ reservation.room.room_number }} &middot; {{ reservation.room.room_type }}</dd>
+      <dt>Check-in</dt><dd>{{ reservation.check_in|date_fmt }} (14:00 IST)</dd>
+      <dt>Check-out</dt><dd>{{ reservation.check_out|date_fmt }} (11:00 IST)</dd>
+      <dt>Nightly rate</dt><dd>{{ reservation.nightly_rate|money }} INR</dd>
+      <dt>Total (incl. {{ tax_percent }}% tax)</dt><dd><strong>{{ reservation.total_amount|money }} INR</strong></dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="record-heading">
+    <h2 id="record-heading">Record</h2>
+    <dl class="detail-list">
+      <dt>Created</dt><dd>{{ reservation.created_at|dt_ist }}</dd>
+      <dt>Updated</dt><dd>{{ reservation.updated_at|dt_ist }}</dd>
+      <dt>Cancelled</dt><dd>{{ reservation.cancelled_at|dt_ist }}</dd>
+      <dt>Booking ID</dt><dd>{{ reservation.id }}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="payments-heading">
+  <h2 id="payments-heading">Payments <span class="count">{{ reservation.payments|length }}</span></h2>
+  {% if reservation.payments %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th class="num">Amount (INR)</th>
+          <th>Status</th>
+          <th>Idempotency key</th>
+          <th>Gateway transaction</th>
+          <th>Created</th>
+          <th>Paid</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in reservation.payments %}
+        <tr>
+          <td>{{ payment.id }}</td>
+          <td class="num">{{ payment.amount|money }}</td>
+          <td>{{ badge(payment.status) }}</td>
+          <td><code>{{ payment.idempotency_key }}</code></td>
+          <td>{{ payment.gateway_txn_id or '—' }}</td>
+          <td>{{ payment.created_at|short_dt_ist }}</td>
+          <td>{{ payment.paid_at|short_dt_ist }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No payments recorded.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="refunds-heading">
+  <h2 id="refunds-heading">Refunds <span class="count">{{ reservation.refunds|length }}</span></h2>
+  {% if reservation.refunds %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Payment ID</th>
+          <th class="num">Amount (INR)</th>
+          <th>Status</th>
+          <th>Reason</th>
+          <th>Gateway refund</th>
+          <th>Created</th>
+          <th>Processed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for refund in reservation.refunds %}
+        <tr>
+          <td>{{ refund.id }}</td>
+          <td>{{ refund.payment_id }}</td>
+          <td class="num">{{ refund.amount|money }}</td>
+          <td>{{ badge(refund.status) }}</td>
+          <td>{{ refund.reason }}</td>
+          <td>{{ refund.gateway_refund_id or '—' }}</td>
+          <td>{{ refund.created_at|short_dt_ist }}</td>
+          <td>{{ refund.processed_at|short_dt_ist }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No refunds recorded.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="tickets-heading">
+  <div class="panel-head">
+    <h2 id="tickets-heading">Linked tickets <span class="count">{{ reservation.tickets|length }}</span></h2>
+    {% if not read_only %}<a href="/tickets/new?reservation_id={{ reservation.id }}">Raise a ticket for this booking</a>{% endif %}
+  </div>
+  {% if reservation.tickets %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Ticket</th><th>Title</th><th>Priority</th><th>Status</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        {% for ticket in reservation.tickets %}
+        <tr>
+          <td><a href="/tickets/{{ ticket.id }}">{{ ticket.ticket_ref }}</a></td>
+          <td>{{ ticket.title }}</td>
+          <td>{{ badge(ticket.priority) }}</td>
+          <td>{{ badge(ticket.status) }}</td>
+          <td>{{ ticket.created_at|short_dt_ist }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No linked tickets.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: hotel_lab_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-hotel_lab_root_pw}
+      MYSQL_DATABASE: hotel_lab
+      MYSQL_USER: hotel_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hotel_lab_pw}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "${DB_HOST_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    container_name: hotel_lab_app
+    restart: unless-stopped
+    environment:
+      APP_MODE: ${APP_MODE:-lab}
+      APP_PORT: 8000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: hotel_app
+      DB_PASSWORD: ${MYSQL_PASSWORD:-hotel_lab_pw}
+      DB_NAME: hotel_lab
+      TEST_DB_NAME: hotel_lab_test
+      GATEWAY_MODE: ${GATEWAY_MODE:-success}
+      GATEWAY_DELAY_MS: ${GATEWAY_DELAY_MS:-0}
+      LOG_FILE: /app/logs/app.log
+      SEED_REFERENCE_DATE: ${SEED_REFERENCE_DATE:-}
+      SEED_RANDOM_SEED: ${SEED_RANDOM_SEED:-20261222}
+    ports:
+      - "${APP_HOST_PORT:-8000}:8000"
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  # Pinned to the pre-rename volume so the seeded DB survives the folder rename.
+  mysql_data:
+    name: project-1_mysql_data

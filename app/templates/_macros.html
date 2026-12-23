@@ -1,0 +1,18 @@
+{% macro badge(value) -%}
+<span class="badge badge-{{ value|badge_class }}">{{ value|humanize }}</span>
+{%- endmacro %}
+
+{% macro error_alert(error) -%}
+{% if error %}
+<div class="alert alert-error" role="alert">
+  <p><strong>Error:</strong> {{ error.message }}</p>
+  <p class="alert-meta">Code <code>{{ error.code }}</code> &middot; Request ID <code>{{ request_id }}</code></p>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro notice_alert(notice) -%}
+{% if notice %}
+<div class="alert alert-success" role="status">{{ notice }}</div>
+{% endif %}
+{%- endmacro %}

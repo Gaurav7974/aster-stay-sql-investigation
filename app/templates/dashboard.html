@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Dashboard &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Operations dashboard</h1>
+    <p class="subtitle">Today in IST: {{ today|date_fmt }}</p>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel" aria-labelledby="arrivals-heading">
+    <div class="panel-head">
+      <h2 id="arrivals-heading">Today's arrivals <span class="count">{{ arrivals|length }}</span></h2>
+    </div>
+    {% if arrivals %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Booking</th><th>Guest</th><th>Room</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for res in arrivals %}
+          <tr>
+            <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+            <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
+            <td>{{ res.room.room_number }} <span class="muted">{{ res.room.room_type }}</span></td>
+            <td>{{ badge(res.status) }}</td>
+            <td class="cell-action"><a href="/reservations/{{ res.id }}">Open</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No arrivals scheduled for today.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="departures-heading">
+    <div class="panel-head">
+      <h2 id="departures-heading">Today's departures <span class="count">{{ departures|length }}</span></h2>
+    </div>
+    {% if departures %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Booking</th><th>Guest</th><th>Room</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for res in departures %}
+          <tr>
+            <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+            <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
+            <td>{{ res.room.room_number }} <span class="muted">{{ res.room.room_type }}</span></td>
+            <td>{{ badge(res.status) }}</td>
+            <td class="cell-action"><a href="/reservations/{{ res.id }}">Open</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No departures scheduled for today.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="pending-heading">
+    <div class="panel-head">
+      <h2 id="pending-heading">Pending bookings <span class="count">{{ pending_total }}</span></h2>
+      <a href="/reservations">All reservations</a>
+    </div>
+    {% if pending %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Booking</th><th>Guest</th><th>Stay</th><th>Total (INR)</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for res in pending %}
+          <tr>
+            <td><a href="/reservations/{{ res.id }}">{{ res.booking_ref }}</a></td>
+            <td>{{ res.guest.first_name }} {{ res.guest.last_name }}</td>
+            <td>{{ res.check_in|date_fmt }} &rarr; {{ res.check_out|date_fmt }}</td>
+            <td class="num">{{ res.total_amount|money }}</td>
+            <td class="cell-action"><a href="/reservations/{{ res.id }}">Open</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No pending bookings.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="sla-heading">
+    <div class="panel-head">
+      <h2 id="sla-heading">Tickets near SLA breach <span class="count">{{ at_risk_tickets|length }}</span></h2>
+      <a href="/tickets">All tickets</a>
+    </div>
+    {% if at_risk_tickets %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Ticket</th><th>Title</th><th>Priority</th><th>SLA</th><th>Resolution due</th></tr>
+        </thead>
+        <tbody>
+          {% for ticket in at_risk_tickets %}
+          <tr>
+            <td><a href="/tickets/{{ ticket.id }}">{{ ticket.ticket_ref }}</a></td>
+            <td>{{ ticket.title }}</td>
+            <td>{{ badge(ticket.priority) }}</td>
+            <td>{{ badge(ticket.sla.overall_state) }}</td>
+            <td>{{ ticket.sla.resolution_due|short_dt_ist }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No open tickets are at risk or breached.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel dash-wide" aria-labelledby="open-tickets-heading">
+    <div class="panel-head">
+      <h2 id="open-tickets-heading">Open tickets <span class="count">{{ open_tickets_total }}</span></h2>
+      <div class="panel-links">
+        {% if not read_only %}<a href="/tickets/new">New ticket</a>{% endif %}
+        <a href="/tickets">View all tickets</a>
+      </div>
+    </div>
+    {% if open_tickets %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Ticket</th><th>Title</th><th>Priority</th><th>Status</th><th>SLA</th><th>Created</th></tr>
+        </thead>
+        <tbody>
+          {% for ticket in open_tickets %}
+          <tr>
+            <td><a href="/tickets/{{ ticket.id }}">{{ ticket.ticket_ref }}</a></td>
+            <td>{{ ticket.title }}</td>
+            <td>{{ badge(ticket.priority) }}</td>
+            <td>{{ badge(ticket.status) }}</td>
+            <td>{{ badge(ticket.sla.overall_state) }}</td>
+            <td>{{ ticket.created_at|short_dt_ist }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if open_tickets_total > open_tickets|length %}
+    <p class="muted">Showing the {{ open_tickets|length }} most urgent of {{ open_tickets_total }} open tickets.</p>
+    {% endif %}
+    {% else %}
+    <p class="empty">No open tickets. Tickets raised by staff or customers will appear here.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

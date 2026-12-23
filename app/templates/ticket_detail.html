@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, error_alert, notice_alert %}
+{% block title %}{{ ticket.ticket_ref }} &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="crumb"><a href="/tickets">Tickets</a> / {{ ticket.ticket_ref }}</p>
+    <h1>{{ ticket.title }} {{ badge(ticket.status) }}</h1>
+    <p class="subtitle">{{ ticket.ticket_ref }} &middot; {{ ticket.priority }} priority &middot; {{ ticket.category }}</p>
+  </div>
+  <a class="btn btn-secondary" href="/tickets">Back to tickets</a>
+</div>
+
+{{ notice_alert(notice) }}
+{{ error_alert(error) }}
+
+<div class="detail-grid">
+  <section class="panel" aria-labelledby="description-heading">
+    <h2 id="description-heading">Description</h2>
+    <p class="pre-line">{{ ticket.description }}</p>
+    <dl class="detail-list">
+      <dt>Reporter</dt><dd>{{ ticket.reporter }}</dd>
+      <dt>Priority</dt><dd>{{ badge(ticket.priority) }}</dd>
+      <dt>Status</dt><dd>{{ badge(ticket.status) }}</dd>
+      <dt>Created</dt><dd>{{ ticket.created_at|dt_ist }}</dd>
+      <dt>First response</dt><dd>{{ ticket.first_response_at|dt_ist }}</dd>
+      <dt>Resolved</dt><dd>{{ ticket.resolved_at|dt_ist }}</dd>
+      <dt>Closed</dt><dd>{{ ticket.closed_at|dt_ist }}</dd>
+    </dl>
+    {% if ticket.root_cause %}
+    <h3>Root cause</h3>
+    <p class="pre-line">{{ ticket.root_cause }}</p>
+    {% endif %}
+    {% if ticket.resolution %}
+    <h3>Resolution</h3>
+    <p class="pre-line">{{ ticket.resolution }}</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="sla-heading">
+    <h2 id="sla-heading">SLA timers {{ badge(ticket.sla.overall_state) }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Target</th><th>Due</th><th>State</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>First response</td>
+            <td>{{ ticket.sla.response_due|dt_ist }}</td>
+            <td>{{ badge(ticket.sla.response_state) }}</td>
+          </tr>
+          <tr>
+            <td>Resolution</td>
+            <td>{{ ticket.sla.resolution_due|dt_ist }}</td>
+            <td>{{ badge(ticket.sla.resolution_state) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">The SLA clock starts at ticket creation and runs on calendar time without pausing. At risk means 75% or more of the target time has been used; breached means the target time has passed.</p>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="linked-heading">
+  <h2 id="linked-heading">Linked booking</h2>
+  {% if ticket.linked_reservation %}
+  <p>
+    <a href="/reservations/{{ ticket.linked_reservation.id }}">{{ ticket.linked_reservation.booking_ref }}</a>
+    {{ badge(ticket.linked_reservation.status) }}
+    &middot; {{ ticket.linked_reservation.first_name }} {{ ticket.linked_reservation.last_name }}
+    &middot; {{ ticket.linked_reservation.check_in|date_fmt }} to {{ ticket.linked_reservation.check_out|date_fmt }}
+  </p>
+  {% else %}
+  <p class="empty">No booking linked to this ticket.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="timeline-heading">
+  <h2 id="timeline-heading">Timeline <span class="count">{{ ticket.events|length }}</span></h2>
+  {% if ticket.events %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>When</th><th>Author</th><th>Type</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        {% for event in ticket.events %}
+        <tr>
+          <td class="nowrap">{{ event.created_at|dt_ist }}</td>
+          <td>{{ event.author }}</td>
+          <td>{{ event.event_type|humanize }}</td>
+          <td class="pre-line">{{ event.note }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No activity recorded yet.</p>
+  {% endif %}
+</section>
+
+{% if not read_only %}
+<div class="detail-grid">
+  <section class="panel" aria-labelledby="note-heading">
+    <h2 id="note-heading">Add work note</h2>
+    <form method="post" action="/tickets/{{ ticket.id }}/events" class="stack-form" novalidate>
+      <div class="field">
+        <label for="note_author">Author</label>
+        <input type="text" id="note_author" name="author" maxlength="120" value="Support staff" required>
+      </div>
+      <div class="field">
+        <label for="note">Work note</label>
+        <textarea id="note" name="note" rows="4" required></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Add note</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="update-heading">
+    <h2 id="update-heading">Update ticket</h2>
+    <form method="post" action="/tickets/{{ ticket.id }}/update" class="stack-form" novalidate>
+      <div class="field">
+        <label for="update_status">Status</label>
+        <select id="update_status" name="status">
+          {% for status in statuses %}
+          <option value="{{ status }}"{% if ticket.status == status %} selected{% endif %}>{{ status|humanize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="update_priority">Priority</label>
+        <select id="update_priority" name="priority">
+          {% for priority in priorities %}
+          <option value="{{ priority }}"{% if ticket.priority == priority %} selected{% endif %}>{{ priority }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <input type="hidden" name="author" value="Support staff">
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Update ticket</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% else %}
+<p class="read-only-note">Read-only demonstration: adding notes and changing ticket status or priority are disabled.</p>
+{% endif %}
+{% endblock %}

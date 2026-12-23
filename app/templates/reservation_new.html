@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_alert %}
+{% block title %}New booking &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New booking</h1>
+    <p class="subtitle">Create a guest record and a <strong>PENDING</strong> booking. The booking is confirmed after a successful payment.</p>
+  </div>
+  <a class="btn btn-secondary" href="/reservations">Back to reservations</a>
+</div>
+
+{{ error_alert(error) }}
+
+{% if read_only %}
+<div class="panel">
+  <div class="alert alert-info" role="status">New bookings are disabled in read-only demonstration mode.</div>
+  <p><a href="/reservations">Return to reservations</a></p>
+</div>
+{% else %}
+<form method="post" action="/reservations/new" class="panel form-panel" novalidate>
+  <fieldset>
+    <legend>Stay dates</legend>
+    <p class="hint">Check-in time is 14:00 IST. Total = nights &times; nightly rate &times; 1.12 (illustrative {{ tax_percent }}% tax).</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="check_in">Check-in date</label>
+        <input type="date" id="check_in" name="check_in" value="{{ form.check_in }}" required>
+      </div>
+      <div class="field">
+        <label for="check_out">Check-out date</label>
+        <input type="date" id="check_out" name="check_out" value="{{ form.check_out }}" required>
+      </div>
+      <div class="field field-action">
+        <button type="submit" class="btn btn-secondary" formmethod="get" formaction="/reservations/new">Check availability</button>
+      </div>
+    </div>
+    {% if availability %}
+    <p class="muted">{{ availability.nights }} night{{ '' if availability.nights == 1 else 's' }} &middot; {{ rooms|length }} room{{ '' if rooms|length == 1 else 's' }} available for these dates.</p>
+    {% endif %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Guest details</legend>
+    <div class="form-grid">
+      <div class="field">
+        <label for="first_name">First name</label>
+        <input type="text" id="first_name" name="first_name" value="{{ form.first_name }}" maxlength="100" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="last_name">Last name</label>
+        <input type="text" id="last_name" name="last_name" value="{{ form.last_name }}" maxlength="100" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ form.email }}" maxlength="255" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="phone">Phone</label>
+        <input type="text" id="phone" name="phone" value="{{ form.phone }}" maxlength="30" autocomplete="off" required>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Room</legend>
+    {% if rooms %}
+    <div class="field">
+      <label for="room_id">Available room and calculated total</label>
+      <select id="room_id" name="room_id" required>
+        <option value="">Select a room</option>
+        {% for room in rooms %}
+        <option value="{{ room.id }}"{% if form.room_id == room.id|string %} selected{% endif %}>
+          Room {{ room.room_number }} &middot; {{ room.room_type }} &middot; {{ room.nightly_rate|money }}/night &middot; stay total {{ room.total_amount|money }} INR
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <p class="hint">The nightly rate is copied onto the reservation when it is created.</p>
+    {% else %}
+    <div class="alert alert-warning" role="status">No rooms are available for these dates. Choose different dates and check availability again.</div>
+    {% endif %}
+  </fieldset>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"{% if not rooms %} disabled{% endif %}>Create booking</button>
+    <a class="btn btn-secondary" href="/reservations">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

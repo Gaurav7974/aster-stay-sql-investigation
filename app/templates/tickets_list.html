@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, error_alert %}
+{% block title %}Tickets &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Tickets</h1>
+    <p class="subtitle">Support tickets ordered by priority, then newest first.</p>
+  </div>
+  {% if not read_only %}
+  <a class="btn btn-primary" href="/tickets/new">New ticket</a>
+  {% endif %}
+</div>
+
+<section class="panel" aria-labelledby="ticket-filter-heading">
+  <h2 id="ticket-filter-heading" class="sr-only">Filter tickets</h2>
+  <form method="get" action="/tickets" class="filter-form">
+    <div class="field">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        {% for status in statuses %}
+        <option value="{{ status }}"{% if filters.status == status %} selected{% endif %}>{{ status|humanize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="priority">Priority</label>
+      <select id="priority" name="priority">
+        <option value="">All priorities</option>
+        {% for priority in priorities %}
+        <option value="{{ priority }}"{% if filters.priority == priority %} selected{% endif %}>{{ priority }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a class="btn btn-secondary" href="/tickets">Clear</a>
+    </div>
+  </form>
+</section>
+
+{{ error_alert(error) }}
+
+{% if result %}
+<section class="panel" aria-labelledby="ticket-results-heading">
+  <div class="panel-head">
+    <h2 id="ticket-results-heading">Results <span class="count">{{ result.total }}</span></h2>
+    {% if result.total_pages > 0 %}
+    <span class="muted">Page {{ result.page }} of {{ result.total_pages }}</span>
+    {% endif %}
+  </div>
+  {% if result["items"] %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Title</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>SLA state</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ticket in result["items"] %}
+        <tr>
+          <td><a href="/tickets/{{ ticket.id }}">{{ ticket.ticket_ref }}</a></td>
+          <td>{{ ticket.title }}</td>
+          <td>{{ badge(ticket.priority) }}</td>
+          <td>{{ badge(ticket.status) }}</td>
+          <td>{{ badge(ticket.sla.overall_state) }}</td>
+          <td>{{ ticket.created_at|short_dt_ist }}</td>
+          <td class="cell-action"><a href="/tickets/{{ ticket.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if prev_url or next_url %}
+  <nav class="pagination" aria-label="Ticket pages">
+    {% if prev_url %}<a class="btn btn-secondary" href="{{ prev_url }}">Previous</a>{% endif %}
+    {% if next_url %}<a class="btn btn-secondary" href="{{ next_url }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="empty">No tickets found. {% if not filters.status and not filters.priority %}Tickets raised by staff or customers will appear here.{% endif %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

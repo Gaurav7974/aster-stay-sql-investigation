@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_alert %}
+{% block title %}Daily revenue &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Daily revenue</h1>
+    <p class="subtitle">Successful payments minus successful refunds for one calendar date in IST (UTC+05:30).</p>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="revenue-date-heading">
+  <h2 id="revenue-date-heading" class="sr-only">Choose report date</h2>
+  <form method="get" action="/reports/daily-revenue" class="filter-form">
+    <div class="field">
+      <label for="date">Report date (IST)</label>
+      <input type="date" id="date" name="date" value="{{ date_value }}" required>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">View report</button>
+      <a class="btn btn-secondary" href="/reports/daily-revenue?date={{ today|date_input }}">Today ({{ today|date_fmt }})</a>
+    </div>
+  </form>
+</section>
+
+{{ error_alert(error) }}
+
+{% if report %}
+<section class="summary-grid" aria-label="Revenue summary">
+  <div class="summary-tile">
+    <p class="summary-label">Payments ({{ report.payments_count }})</p>
+    <p class="summary-value">{{ report.payments_total|money }} <span>INR</span></p>
+  </div>
+  <div class="summary-tile">
+    <p class="summary-label">Refunds ({{ report.refunds_count }})</p>
+    <p class="summary-value">{{ report.refunds_total|money }} <span>INR</span></p>
+  </div>
+  <div class="summary-tile">
+    <p class="summary-label">Net revenue</p>
+    <p class="summary-value">{{ report.net_total|money }} <span>INR</span></p>
+  </div>
+</section>
+<p class="hint">Report date {{ report.date|date_fmt }} in {{ report.timezone }}. A payment or refund is counted on the IST date of its successful timestamp.</p>
+
+<section class="panel" aria-labelledby="rev-payments-heading">
+  <h2 id="rev-payments-heading">Successful payments <span class="count">{{ report.payments_count }}</span></h2>
+  {% if report.payments %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Payment ID</th><th>Booking</th><th class="num">Amount (INR)</th><th>Paid at (IST)</th><th>Gateway transaction</th></tr>
+      </thead>
+      <tbody>
+        {% for payment in report.payments %}
+        <tr>
+          <td>{{ payment.id }}</td>
+          <td><a href="/reservations/{{ payment.reservation_id }}">{{ payment.booking_ref }}</a></td>
+          <td class="num">{{ payment.amount|money }}</td>
+          <td class="nowrap">{{ payment.paid_at|dt_ist }}</td>
+          <td>{{ payment.gateway_txn_id or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No successful payments recorded on this date.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="rev-refunds-heading">
+  <h2 id="rev-refunds-heading">Successful refunds <span class="count">{{ report.refunds_count }}</span></h2>
+  {% if report.refunds %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Refund ID</th><th>Booking</th><th>Payment ID</th><th class="num">Amount (INR)</th><th>Processed at (IST)</th><th>Gateway refund</th></tr>
+      </thead>
+      <tbody>
+        {% for refund in report.refunds %}
+        <tr>
+          <td>{{ refund.id }}</td>
+          <td><a href="/reservations/{{ refund.reservation_id }}">{{ refund.booking_ref }}</a></td>
+          <td>{{ refund.payment_id }}</td>
+          <td class="num">{{ refund.amount|money }}</td>
+          <td class="nowrap">{{ refund.processed_at|dt_ist }}</td>
+          <td>{{ refund.gateway_refund_id or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No successful refunds recorded on this date.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

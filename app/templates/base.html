@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', path='favicon.svg') }}" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-text">Aster Stay <span class="brand-sub">Support Lab</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Primary">
+        <a href="/" class="{{ 'active' if active == 'dashboard' else '' }}"{% if active == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+        <a href="/reservations" class="{{ 'active' if active == 'reservations' else '' }}"{% if active == 'reservations' %} aria-current="page"{% endif %}>Reservations</a>
+        <a href="/tickets" class="{{ 'active' if active == 'tickets' else '' }}"{% if active == 'tickets' %} aria-current="page"{% endif %}>Tickets</a>
+        <a href="/reports/daily-revenue" class="{{ 'active' if active == 'revenue' else '' }}"{% if active == 'revenue' %} aria-current="page"{% endif %}>Revenue</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="disclosure-bar" role="note">
+    <div class="container">Simulated hotel booking system for training. All guests, bookings, payments and tickets are synthetic data.</div>
+  </div>
+  {% if read_only %}
+  <div class="demo-bar" role="status">
+    <div class="container"><strong>Read-only demonstration:</strong> creating, paying, cancelling and updating records is disabled.</div>
+  </div>
+  {% endif %}
+
+  <main id="main" class="container page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>{{ app_name }} &middot; Simulated environment, not a real hotel or payment service.</p>
+      <p>Timestamps are shown in IST (UTC+05:30) and stored in UTC.</p>
+    </div>
+  </footer>
+</body>
+</html>
