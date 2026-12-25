@@ -8,12 +8,7 @@ __pycache__
 .mypy_cache
 .ruff_cache
 logs
-investigations/notes
-investigations/sql
-investigations/evidence
-investigations/before-after
-investigations/performance
-investigations/reports
+investigations/
 docs/screenshots
 release
 tracker

@@ -4,7 +4,7 @@ A SQL investigation lab for hotel support teams. Start with a guest’s booking 
 
 **Python · FastAPI · MySQL 8 · PyMySQL · Jinja2 · Docker Compose**
 
-[Run locally](#run-locally) · [Try the SQL investigation](#was-the-guest-charged) · [Database schema](docs/database.md) · [Architecture](docs/architecture.md)
+[Run locally](#run-locally) · [Revenue investigation](investigations/INC-005.md) · [Database schema](docs/database.md) · [Architecture](docs/architecture.md)
 
 ![Operations dashboard showing arrivals, departures and reservation status](docs/screenshots/dashboard-desktop.png)
 
@@ -21,6 +21,12 @@ A SQL investigation lab for hotel support teams. Start with a guest’s booking 
     <td valign="top"><a href="docs/screenshots/dashboard-mobile.png"><img src="docs/screenshots/dashboard-mobile.png" alt="Today’s arrivals on a 390-pixel mobile screen" width="100%"></a></td>
   </tr>
 </table>
+
+## Why did daily revenue differ by ₹217,515.20?
+
+The hotel reported ₹800,228.80 for 24 December. A UTC export from the mock gateway showed ₹582,713.60. I traced the difference to 32 transactions that fell on different reporting dates in UTC and Indian Standard Time. Comparing the same business day brought the difference to ₹0.00.
+
+[Read the investigation](investigations/INC-005.md) · [Run the four SQL queries](investigations/INC-005.sql)
 
 ## Was the guest charged?
 
@@ -50,7 +56,7 @@ With the default seed, payment **45287** and the gateway charge both show `SUCCE
 | Why does a payment appear on a different reporting date? | [Daily revenue](app/services/revenue.py) uses Indian calendar days and stores timestamps in UTC. |
 | Which tickets need attention first? | [SLA calculations](app/services/sla.py) track first-response and resolution deadlines by priority. |
 
-The web pages and JSON API share the same service functions. They use parameterised SQL so you can inspect the queries and transaction boundaries directly. The [investigation workspace](investigations/README.md) contains practice templates. The baseline has no planted faults or completed incident reports.
+The web pages and JSON API share the same service functions. They use parameterised SQL so you can inspect the queries and transaction boundaries directly.
 
 ## Run locally
 

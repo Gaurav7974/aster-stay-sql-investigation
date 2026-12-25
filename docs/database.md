@@ -19,8 +19,7 @@ MySQL 8, InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci`. Schema source:
   and replay instead.
 - **Deliberately no secondary indexes** beyond primary keys, the unique
   columns (`room_number`, `booking_ref`, `ticket_ref`, `gateway_ref`) and the
-  indexes MySQL creates for foreign keys. Slow-search measurement and fixing
-  is the PERF-001 exercise.
+  indexes MySQL creates for foreign keys.
 
 ## Tables
 
