@@ -1,0 +1,26 @@
+{
+  "mysql": "8.0.46",
+  "reservations": 50000,
+  "pending": 323,
+  "plan": [
+    "-> Limit: 8 row(s)  (cost=17176 rows=8) (actual time=21.2..21.2 rows=8 loops=1)",
+    "    -> Nested loop inner join  (cost=17176 rows=48822) (actual time=20.9..21 rows=8 loops=1)",
+    "        -> Nested loop inner join  (cost=11073 rows=48822) (actual time=20.9..20.9 rows=8 loops=1)",
+    "            -> Sort: res.created_at DESC, res.id DESC  (cost=4970 rows=48822) (actual time=20.8..20.8 rows=8 loops=1)",
+    "                -> Filter: (res.`status` = 'PENDING')  (cost=4970 rows=48822) (actual time=18.7..20.7 rows=323 loops=1)",
+    "                    -> Table scan on res  (cost=4970 rows=48822) (actual time=0.172..17.9 rows=50000 loops=1)",
+    "            -> Single-row index lookup on r using PRIMARY (id=res.room_id)  (cost=0.25 rows=1) (actual time=0.0056..0.00563 rows=1 loops=8)",
+    "        -> Single-row index lookup on g using PRIMARY (id=res.guest_id)  (cost=0.25 rows=1) (actual time=0.00568..0.00571 rows=1 loops=8)"
+  ],
+  "reservation_ids": [
+    50000,
+    49974,
+    49973,
+    49967,
+    49945,
+    49944,
+    49943,
+    49934
+  ],
+  "median_ms": 18.445,
+  "p95_ms": 20.5974,

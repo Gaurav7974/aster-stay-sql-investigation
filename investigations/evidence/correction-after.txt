@@ -1,0 +1,32 @@
+Table counts:
+  rooms                     300
+  guests                   5000
+  reservations            50000
+  payments                50044
+  refunds                  1693
+  gateway_transactions    51737
+  tickets                     1
+  ticket_events               0
+  data_corrections            1
+
+Rule checks:
+  [PASS] reservation_pricing: total_amount equals round(nights * nightly_rate * 1.12, 2) (violations: 0)
+  [PASS] active_overlap: no overlapping PENDING/CONFIRMED/CHECKED_IN stays for the same room (violations: 0)
+  [PASS] confirmed_paid_in_full: CONFIRMED/CHECKED_IN/CHECKED_OUT have SUCCESS payments summing to total_amount (violations: 0)
+  [PASS] pending_unpaid: PENDING reservations have no SUCCESS payment (violations: 0)
+  [PASS] refunds_within_payments: total PENDING/SUCCESS refunds never exceed total SUCCESS payments per reservation (violations: 0)
+  [PASS] refunds_only_for_cancelled: refunds exist only for CANCELLED reservations (violations: 0)
+  [PASS] refund_linked_to_success_payment: every refund points to a SUCCESS payment of the same reservation (violations: 0)
+  [PASS] refund_policy_amount: successful refunds equal the 48-hour rule amount (full or paid minus one night with tax) (violations: 0)
+  [PASS] paid_cancelled_have_refund: paid CANCELLED bookings have a SUCCESS refund (seed convention) (violations: 0)
+  [PASS] reservation_timestamps: reservation timestamps are ordered and CANCELLED rows carry cancelled_at (violations: 0)
+  [PASS] payment_timestamps: payment timestamps are ordered; SUCCESS has paid_at, FAILED does not (violations: 0)
+  [PASS] refund_timestamps: refund timestamps are ordered and not before the reservation (violations: 0)
+  [PASS] payment_gateway_reference: payment.gateway_txn_id points at its CHARGE gateway record (violations: 0)
+  [PASS] clean_idempotency_keys: clean seed has unique payment keys and unique gateway (key, type) pairs (violations: 0)
+  [PASS] seed_payment_refund_statuses: seed payments are SUCCESS/FAILED and seed refunds are SUCCESS (seed convention) (violations: 0)
+  [PASS] timestamps_not_after_reference: all stored timestamps are at or before the reference instant (violations: 0)
+  [PASS] gateway_charges_match_payments: every payment attempt has a matching CHARGE gateway record and vice versa (violations: 0)
+  [PASS] gateway_refunds_match_refunds: every refund has a matching REFUND gateway record and vice versa (violations: 0)
+
+Overall: PASS - clean seed obeys the rules

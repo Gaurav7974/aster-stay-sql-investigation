@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   cancelled_at DATETIME NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_reservations_booking_ref (booking_ref),
+  KEY idx_reservations_pending_queue (status, created_at, id),
   CONSTRAINT fk_reservations_guest FOREIGN KEY (guest_id) REFERENCES guests (id)
     ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT fk_reservations_room FOREIGN KEY (room_id) REFERENCES rooms (id)

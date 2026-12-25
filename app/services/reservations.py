@@ -28,6 +28,11 @@ JOIN guests g ON g.id = res.guest_id
 JOIN rooms r ON r.id = res.room_id
 """
 
+RECENT_PENDING_SQL = (
+    _LIST_SELECT
+    + " WHERE res.status = 'PENDING' ORDER BY res.created_at DESC, res.id DESC LIMIT %s"
+)
+
 _TRANSITIONS = {
     "CHECKED_IN": {"CONFIRMED"},
     "CHECKED_OUT": {"CHECKED_IN"},
@@ -366,11 +371,7 @@ def list_recent_pending(limit: int = 8) -> tuple[list[dict], int]:
                 "SELECT COUNT(*) AS total FROM reservations WHERE status = 'PENDING'"
             )
             total = cur.fetchone()["total"]
-            cur.execute(
-                _LIST_SELECT
-                + " WHERE res.status = 'PENDING' ORDER BY res.created_at DESC, res.id DESC LIMIT %s",
-                (limit,),
-            )
+            cur.execute(RECENT_PENDING_SQL, (limit,))
             rows = cur.fetchall()
     finally:
         conn.close()
